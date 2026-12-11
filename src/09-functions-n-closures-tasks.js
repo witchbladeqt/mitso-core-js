@@ -80,8 +80,16 @@ function getPolynom(...coefficients) {
  *   ...
  *   memoizer() => the same random number  (next run, returns the previous cached result)
  */
-function memoize(/* func */) {
-  throw new Error('Not implemented');
+function memoize(func) {
+  let cached;
+  let called = false;
+  return (...args) => {
+    if (!called) {
+      cached = func(...args);
+      called = true;
+    }
+    return cached;
+  };
 }
 
 /**
