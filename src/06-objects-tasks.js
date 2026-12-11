@@ -112,35 +112,84 @@ function fromJSON(proto, json) {
  *  For more examples see unit tests.
  */
 
-const cssSelectorBuilder = {
-  element(/* value */) {
-    throw new Error('Not implemented');
-  },
-
-  id(/* value */) {
-    throw new Error('Not implemented');
-  },
-
-  class(/* value */) {
-    throw new Error('Not implemented');
-  },
-
-  attr(/* value */) {
-    throw new Error('Not implemented');
-  },
-
-  pseudoClass(/* value */) {
-    throw new Error('Not implemented');
-  },
-
-  pseudoElement(/* value */) {
-    throw new Error('Not implemented');
-  },
-
-  combine(/* selector1, combinator, selector2 */) {
-    throw new Error('Not implemented');
-  },
+const PART_ORDER = {
+  element: 1,
+  id: 2,
+  class: 3,
+  attr: 4,
+  pseudoClass: 5,
+  pseudoElement: 6,
 };
+
+const PART_MARKUP = {
+  element: (value) => value,
+  id: (value) => `#${value}`,
+  class: (value) => `.${value}`,
+  attr: (value) => `[${value}]`,
+  pseudoClass: (value) => `:${value}`,
+  pseudoElement: (value) => `::${value}`,
+};
+
+const UNIQUE_PARTS = ['element', 'id', 'pseudoElement'];
+
+// eslint-disable-next-line max-len
+const DUPLICATE_PART_ERROR = 'Element, id and pseudo-element should not occur more then one time inside the selector';
+// eslint-disable-next-line max-len
+const ORDER_ERROR = 'Selector parts should be arranged in the following order: element, id, class, attribute, pseudo-class, pseudo-element';
+
+function createCssSelector(state) {
+  const next = (part, value) => {
+    const rank = PART_ORDER[part];
+    if (UNIQUE_PARTS.includes(part) && state.used.includes(part)) {
+      throw new Error(DUPLICATE_PART_ERROR);
+    }
+    if (rank < state.rank) {
+      throw new Error(ORDER_ERROR);
+    }
+    return createCssSelector({
+      rank,
+      used: state.used.concat(part),
+      text: `${state.text}${PART_MARKUP[part](value)}`,
+    });
+  };
+
+  return {
+    element(value) {
+      return next('element', value);
+    },
+    id(value) {
+      return next('id', value);
+    },
+    class(value) {
+      return next('class', value);
+    },
+    attr(value) {
+      return next('attr', value);
+    },
+    pseudoClass(value) {
+      return next('pseudoClass', value);
+    },
+    pseudoElement(value) {
+      return next('pseudoElement', value);
+    },
+    combine(selector1, combinator, selector2) {
+      return {
+        stringify() {
+          return `${selector1.stringify()} ${combinator} ${selector2.stringify()}`;
+        },
+      };
+    },
+    stringify() {
+      return state.text;
+    },
+  };
+}
+
+const cssSelectorBuilder = createCssSelector({
+  rank: 0,
+  used: [],
+  text: '',
+});
 
 module.exports = {
   Rectangle,
