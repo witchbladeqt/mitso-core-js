@@ -404,8 +404,10 @@ function getCommonDirectoryPath(pathes) {
  *                         [ 6 ]]
  *
  */
-function getMatrixProduct(/* m1, m2 */) {
-  throw new Error('Not implemented');
+function getMatrixProduct(m1, m2) {
+  return m1.map((row) => m2[0].map((cell, col) => (
+    row.reduce((sum, value, index) => sum + value * m2[index][col], 0)
+  )));
 }
 
 /**
